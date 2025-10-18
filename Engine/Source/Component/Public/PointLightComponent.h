@@ -49,12 +49,12 @@ public:
 
     float GetDistanceFalloffExponent() const { return DistanceFalloffExponent; }
 
-    float GetAttenuationRadius() const { return AttenuationRadius;}
+    float GetAttenuationRadius() const { return AttenuationDistanceRadius;}
     
     /** @note Sets the light falloff exponent and clamps it to the same range as Unreal Engine (2.0 - 16.0). */
     void SetDistanceFalloffExponent(float InDistanceFalloffExponent) { DistanceFalloffExponent = std::clamp(InDistanceFalloffExponent, 2.0f, 16.0f); }
     
-    void SetAttenuationRadius(float InAttenuationRadius) { AttenuationRadius = InAttenuationRadius; }
+    void SetAttenuationRadius(float InAttenuationRadius) { AttenuationDistanceRadius = InAttenuationRadius; }
 
 protected:
     /**
@@ -64,5 +64,5 @@ protected:
     float DistanceFalloffExponent = 2.0f;
     
     /** Radius of light source shape. */
-    float AttenuationRadius = 10.0f;
+    float AttenuationDistanceRadius = 10.0f;
 };
