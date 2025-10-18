@@ -78,7 +78,7 @@ void FStaticMeshPass::Execute(FRenderingContext& Context)
 			CurrentMeshAsset = MeshAsset;
 		}
 		
-		FRenderResourceFactory::UpdateConstantBufferData(ConstantBufferModel, MeshComp->GetWorldTransformMatrix());
+		FRenderResourceFactory::UpdateConstantBufferData(ConstantBufferModel, MeshComp->GetModelConstant());
 		Pipeline->SetConstantBuffer(0, true, ConstantBufferModel);
 
 		if (MeshAsset->MaterialInfo.empty() || MeshComp->GetStaticMesh()->GetNumMaterials() == 0) 

@@ -36,6 +36,7 @@ public:
 	void CreateFogShader();
 	void CreateConstantBuffers();
 	void CreateFXAAShader();
+	void CreateUberShader();
 
 	
 	// Release
@@ -95,6 +96,7 @@ private:
 	ID3D11Buffer* ConstantBufferModels = nullptr;
 	ID3D11Buffer* ConstantBufferViewProj = nullptr;
 	ID3D11Buffer* ConstantBufferColor = nullptr;
+	ID3D11Buffer* ConstantBufferLight = nullptr;
 	
 	FLOAT ClearColor[4] = {0.025f, 0.025f, 0.025f, 1.0f};
 
@@ -129,6 +131,11 @@ private:
 	ID3D11PixelShader* FogPixelShader = nullptr;
 	ID3D11InputLayout* FogInputLayout = nullptr;
 	ID3D11SamplerState* DefaultSampler = nullptr;
+
+	// Uber Shaders
+	ID3D11VertexShader* UberVertexShader = nullptr;
+	ID3D11PixelShader* UberPixelShader = nullptr;
+	ID3D11InputLayout* UberInputLayout = nullptr;
 	
 	uint32 Stride = 0;
 

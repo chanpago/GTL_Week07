@@ -32,6 +32,7 @@ public:
 
 	const FMatrix& GetWorldTransformMatrix() const;
 	const FMatrix& GetWorldTransformMatrixInverse() const;
+	const FModelConstants& GetModelConstant() const;
 
 	FVector GetWorldLocation() const;
     FVector GetWorldRotation() const;
@@ -46,7 +47,7 @@ public:
 private:
 	mutable bool bIsTransformDirty = true;
 	mutable bool bIsTransformDirtyInverse = true;
-	mutable FMatrix WorldTransformMatrix;
+	mutable FModelConstants ModelConstant;
 	mutable FMatrix WorldTransformMatrixInverse;
 
 	FVector RelativeLocation = FVector{ 0,0,0.f };

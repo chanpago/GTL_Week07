@@ -31,6 +31,7 @@
     <FxCompile Include="Asset\Shader\ShaderFont.hlsl">
       <Filter>Asset\Shader</Filter>
     </FxCompile>
+    <FxCompile Include="Asset\Shader\Uber.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Utility\Private\ScopeCycleCounter.cpp">
@@ -76,9 +77,6 @@
     </ClCompile>
     <ClCompile Include="Source\Component\Private\HeightFogComponent.cpp">
       <Filter>Source\Component\Private</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Editor\Private\SpotLightLines.cpp">
-      <Filter>Source\Editor\Private</Filter>
     </ClCompile>
     <ClCompile Include="Source\Manager\Asset\Private\TextureManager.cpp">
       <Filter>Source\Manager\Asset\Private</Filter>
@@ -444,6 +442,11 @@
     <ClCompile Include="Source\Component\Private\AmbientLightComponent.cpp">
       <Filter>Source\Component\Private</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Component\Private\DirectionalLightComponent.cpp" />
+    <ClCompile Include="Source\Component\Private\SpotLightComponent.cpp" />
+    <ClCompile Include="Source\Render\UI\Widget\Private\AmbientLightComponentWidget.cpp" />
+    <ClCompile Include="Source\Render\UI\Widget\Private\DirectionalLightComponentWidget.cpp" />
+    <ClCompile Include="Source\Render\UI\Widget\Private\SpotLightComponentWidget.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Global\BVH.h">
@@ -485,9 +488,6 @@
     </ClInclude>
     <ClInclude Include="Source\Component\Public\LightComponent.h">
       <Filter>Source\Component\Public</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Editor\Public\SpotLightLines.h">
-      <Filter>Source\Editor\Public</Filter>
     </ClInclude>
     <ClInclude Include="Source\Manager\Asset\Public\TextureManager.h">
       <Filter>Source\Manager\Asset\Public</Filter>
@@ -897,12 +897,12 @@
     <ClInclude Include="Source\Optimization\Public\ViewVolumeCuller.h">
       <Filter>Source\Optimization\Public</Filter>
     </ClInclude>
-    <ClInclude Include="AmbientLightComponent.h">
-      <Filter>Source\Component\Public</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Component\Public\LightComponentBase.h">
-      <Filter>Source\Component\Public</Filter>
-    </ClInclude>
+    <ClInclude Include="Source\Component\Public\AmbientLightComponent.h" />
+    <ClInclude Include="Source\Component\Public\DirectionalLightComponent.h" />
+    <ClInclude Include="Source\Component\Public\SpotLightComponent.h" />
+    <ClInclude Include="Source\Render\UI\Widget\Public\AmbientLightComponentWidget.h" />
+    <ClInclude Include="Source\Render\UI\Widget\Public\DirectionalLightComponentWidget.h" />
+    <ClInclude Include="Source\Render\UI\Widget\Public\SpotLightComponentWidget.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Asset">

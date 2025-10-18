@@ -13,19 +13,64 @@
 //	uint32 BoundingBoxStartIndex; // 인덱스 버퍼에서, 바운딩박스가 시작되는 인덱스
 //};
 
+#define NUM_POINT_LIGHT 8
+#define NUM_SPOT_LIGHT 8
+
+struct FAmbientLightInfo
+{
+	FVector4 Color; //x,y,z = r,g,b , w = intensity
+};
+struct FDirectionalLightInfo
+{
+	FVector4 Color;
+	FVector Direction;
+};
+struct FPointLightInfo
+{
+	FVector4 Color;
+	FVector Position;
+	float Radius;
+	float DistanceFalloffExponent;
+	float AttenuationDistanceRadius;
+	FVector2 Padding;
+};
+struct FSpotLightInfo
+{
+	FVector4 Color;
+	FVector Position;
+	float Radius;
+	FVector Direction;
+	float AngleIn;
+	float AngleOut;
+	float DistanceFalloffExponent;
+	float AttenuationDistanceRadius;
+	float AngleFalloffExponent;
+	float AttenuationAngleRad;
+	FVector Padding;
+};
+
+struct FLightConstants
+{
+	FAmbientLightInfo AmbientLight;
+	FDirectionalLightInfo DirectionalLight;
+	FPointLightInfo PointLights[NUM_POINT_LIGHT];
+	FSpotLightInfo SpotLights[NUM_SPOT_LIGHT];
+};
+
+
+struct FModelConstants
+{
+	FMatrix World;
+	FMatrix WorldInverseTranspose;
+};
+
 struct FCameraConstants
 {
-	FCameraConstants() : NearClip(0), FarClip(0)
-	{
-		View = FMatrix::Identity();
-		Projection = FMatrix::Identity();
-	}
-
 	FMatrix View;
 	FMatrix Projection;
 	FVector ViewWorldLocation;    
-	float NearClip;
-	float FarClip;
+	float NearClip = 0;
+	float FarClip = 0;
 };
 
 #define HAS_DIFFUSE_MAP	 (1 << 0)

@@ -1,4 +1,5 @@
 
+
 #define NUM_POINT_LIGHT 8
 #define NUM_SPOT_LIGHT 8
 
@@ -38,15 +39,15 @@ cbuffer constants : register(b0)
 {
     row_major float4x4 World;
     row_major float4x4 NormalWorld;
-}
+};
 
 cbuffer PerFrame : register(b1)
 {
     row_major float4x4 View; // View Matrix Calculation of MVP Matrix
     row_major float4x4 Projection; // Projection Matrix Calculation of MVP Matrix
     float3 CamPos;
-    float CamNear;
-    float CamFar;
+    float Near;
+    float Far;
 };
 cbuffer MaterialConstants : register(b2)
 {
@@ -58,15 +59,14 @@ cbuffer MaterialConstants : register(b2)
     float D; // Dissolve factor
     uint MaterialFlags; // Which textures are available (bitfield)
     float Time;
-    float Shiniess;
 };
-cbuffer Lighting : register(b1)
+cbuffer Lighting : register(b3)
 {
     FAmbientLightInfo AmbientLight;
     FDirectionalLightInfo DirectionalLight;
     FPointLightInfo PointLights[NUM_POINT_LIGHT];
     FSpotLightInfo SpotLights[NUM_SPOT_LIGHT];
-}
+};
 
 Texture2D DiffuseTexture : register(t0); // map_Kd
 Texture2D AmbientTexture : register(t1); // map_Ka
@@ -85,6 +85,7 @@ SamplerState SamplerWrap : register(s0);
 #define HAS_ALPHA_MAP	 (1 << 4)
 #define HAS_BUMP_MAP	 (1 << 5)
 
+
 struct VS_INPUT
 {
     float3 position : POSITION;
@@ -96,11 +97,17 @@ struct VS_INPUT
 struct PS_INPUT
 {
     float4 SVPos : SV_POSITION; // Transformed position to pass to the pixel shader
-    float3 WorldNormal : TEXCOORD0;
+    float3 WorldNormal : NORMAL;
     float2 tex : TEXCOORD1;
     float3 WorldPos : TEXCOORD2;
 
 };
+struct PS_OUTPUT
+{
+    float4 SceneColor : SV_Target0;
+    float4 NormalData : SV_Target1;
+};
+
 
 
 float3 CalculateAmbientLight(FAmbientLightInfo LightInfo)
@@ -139,7 +146,7 @@ float3 CalculateAmbient(float3 LightColor)
 float3 CalculateLambertDiffuse(float3 LightColor, float3 L, float3 Normal)
 {
     float NdotL = saturate(dot(Normal, L));
-    return LightColor * NdotL; 
+    return LightColor * NdotL;
 }
 float3 CalculateBlinnPhongSpecular(float3 LightColor, float3 L, float3 Normal, float3 View, float Shiniess)
 {
@@ -245,12 +252,12 @@ PS_INPUT mainVS(VS_INPUT i)
     return o;
 }
 
-float4 mainPS(PS_INPUT i)
+PS_OUTPUT mainPS(PS_INPUT i)
 {
     float3 DiffuseColor = Kd;
     float3 SpecularColor = Ks;
     float3 AmbientColor = Ka;
-    float3 WorldNormal = i.WorldNormal;
+    float3 WorldNormal = normalize(i.WorldNormal);
     float3 WorldPos = i.WorldPos;
     float3 View = normalize(CamPos - WorldPos);
     
@@ -258,11 +265,11 @@ float4 mainPS(PS_INPUT i)
     {
         DiffuseColor = DiffuseTexture.Sample(SamplerWrap, i.tex);
     }
-    if(MaterialFlags & HAS_AMBIENT_MAP)
+    if (MaterialFlags & HAS_AMBIENT_MAP)
     {
         AmbientColor = AmbientTexture.Sample(SamplerWrap, i.tex);
     }
-    if(MaterialFlags & HAS_SPECULAR_MAP)
+    if (MaterialFlags & HAS_SPECULAR_MAP)
     {
         SpecularColor = SpecularTexture.Sample(SamplerWrap, i.tex);
     }
@@ -277,14 +284,14 @@ float4 mainPS(PS_INPUT i)
     
     float3 DirectionalLightColor = CalculateDirectionLight(DirectionalLight);
     Diffuse += CalculateLambertDiffuse(DirectionalLightColor, -DirectionalLight.Direction, WorldNormal);
-    Specular += CalculateBlinnPhongSpecular(DirectionalLightColor, -DirectionalLight.Direction, WorldNormal, View, Shiniess);
+    Specular += CalculateBlinnPhongSpecular(DirectionalLightColor, -DirectionalLight.Direction, WorldNormal, View, Ns);
     
     for (int i = 0; i < NUM_POINT_LIGHT; i++)
     {
         float3 PointLightColor = CalculatePointLight(PointLights[i], WorldPos);
         float3 L = normalize(PointLights[i].Position - WorldPos);
         Diffuse += CalculateLambertDiffuse(PointLightColor, L, WorldNormal);
-        Specular += CalculateBlinnPhongSpecular(PointLightColor, L, WorldNormal, View, Shiniess);
+        Specular += CalculateBlinnPhongSpecular(PointLightColor, L, WorldNormal, View, Ns);
     }
     
     for (int i = 0; i < NUM_SPOT_LIGHT; i++)
@@ -292,11 +299,11 @@ float4 mainPS(PS_INPUT i)
         float3 SpotLightColor = CalculateSpotLight(SpotLights[i], WorldPos, WorldNormal);
         float3 L = normalize(SpotLights[i].Position - WorldPos);
         Diffuse += CalculateLambertDiffuse(SpotLightColor, L, WorldNormal);
-        Specular += CalculateBlinnPhongSpecular(SpotLightColor, L, WorldNormal, View, Shiniess);
+        Specular += CalculateBlinnPhongSpecular(SpotLightColor, L, WorldNormal, View, Ns);
     }
-    
-    return float4(Ambient * AmbientColor + Diffuse * DiffuseColor + Specular * SpecularColor, 1);
+    PS_OUTPUT o;
+    o.SceneColor = float4(Ambient * AmbientColor + Diffuse * DiffuseColor + Specular * SpecularColor, 1);
+    o.NormalData = float4(WorldNormal, 1);
+    return o;
 }
-
-
-
+   

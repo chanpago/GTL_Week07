@@ -137,17 +137,17 @@ const FMatrix& USceneComponent::GetWorldTransformMatrix() const
 {
 	if (bIsTransformDirty)
 	{
-		WorldTransformMatrix = FMatrix::GetModelMatrix(RelativeLocation, RelativeRotation, RelativeScale3D);
+		ModelConstant.World = FMatrix::GetModelMatrix(RelativeLocation, RelativeRotation, RelativeScale3D);
 
 		if (AttachParent)
 		{
-			WorldTransformMatrix *= AttachParent->GetWorldTransformMatrix();
+			ModelConstant.World *= AttachParent->GetWorldTransformMatrix();
 		}
 
 		bIsTransformDirty = false;
 	}
 
-	return WorldTransformMatrix;
+	return ModelConstant.World;
 }
 
 const FMatrix& USceneComponent::GetWorldTransformMatrixInverse() const
@@ -167,6 +167,26 @@ const FMatrix& USceneComponent::GetWorldTransformMatrixInverse() const
 	}
 
 	return WorldTransformMatrixInverse;
+}
+
+const FModelConstants& USceneComponent::GetModelConstant() const
+{
+	if (bIsTransformDirty)
+	{
+		ModelConstant.World = FMatrix::GetModelMatrix(RelativeLocation, RelativeRotation, RelativeScale3D);
+
+		if (AttachParent)
+		{
+			ModelConstant.World *= AttachParent->GetWorldTransformMatrix();
+		}
+
+		ModelConstant.WorldInverseTranspose = FMatrix::GetModelMatrixInverse(FVector::Zero(), GetWorldRotation(), GetWorldScale3D());
+		ModelConstant.WorldInverseTranspose = ModelConstant.WorldInverseTranspose.Transpose();
+
+		bIsTransformDirty = false;
+	}
+
+	return ModelConstant;
 }
 
 FVector USceneComponent::GetWorldLocation() const
