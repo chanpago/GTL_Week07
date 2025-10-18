@@ -74,7 +74,7 @@ void UBatchLines::UpdateOctreeVertices(const FOctree* InOctree)
 	bChangedVertices = true;
 }
 
-void UBatchLines::UpdateSpotLightVertices(UDecalSpotLightComponent* SpotLightComponent)
+void UBatchLines::UpdateDecalSpotLightVertices(UDecalSpotLightComponent* SpotLightComponent)
 {
 	if (!SpotLightComponent)
 	{
@@ -90,10 +90,111 @@ void UBatchLines::UpdateSpotLightVertices(UDecalSpotLightComponent* SpotLightCom
 		return;
 	}
 	
-	SpotLightOBBLines.UpdateVertices(SpotLightBounding);
+	SpotLightLines.UpdateVertices(SpotLightBounding);
 	bRenderSpotLight = true;
 	bChangedVertices = true;
 }
+
+void UBatchLines::UpdateConeVertices(const FVector& InCenter, float InGeneratingLineLength
+	, float InOuterHalfAngleRad, float InInnerHalfAngleRad, FQuaternion InRotation)
+{
+	// SpotLight는 scale의 영향을 받지 않으므로 world transformation matrix 직접 계산
+	FMatrix TranslationMat = FMatrix::TranslationMatrix(InCenter);
+	FMatrix ScaleMat = FMatrix::ScaleMatrix(FVector(InGeneratingLineLength, InGeneratingLineLength, InGeneratingLineLength));
+	FMatrix RotationMat = InRotation.ToRotationMatrix();
+
+	if (InGeneratingLineLength <= 0.0f)
+	{
+		bRenderSpotLight = false;
+		return;
+	}
+
+	constexpr uint32 NumSegments = 40;
+	const float CosOuter = cosf(InOuterHalfAngleRad);
+	const float SinOuter = sinf(InOuterHalfAngleRad);
+	const float CosInner = InInnerHalfAngleRad > MATH_EPSILON ? cosf(InInnerHalfAngleRad) : 0.0f;
+	const float SinInner = InInnerHalfAngleRad > MATH_EPSILON ? sinf(InInnerHalfAngleRad) : 0.0f;
+
+	constexpr float BaseSegmentAngle = (2.0f * PI) / static_cast<float>(NumSegments);
+	const float ArcSegmentAngle = 2.0f * InOuterHalfAngleRad / static_cast<float>(NumSegments);
+	const bool bHasInnerCone = InInnerHalfAngleRad > MATH_EPSILON;
+
+	TArray<FVector> LocalVertices;
+	LocalVertices.reserve(1 + NumSegments + (bHasInnerCone ? NumSegments : 0));
+	
+
+	// x, y 평면 위 호 버텍스
+	for (uint32 Segment = 0; Segment <= NumSegments; ++Segment)
+	{
+		const float Angle = -static_cast<float>(PI) / 2.0f + InOuterHalfAngleRad + ArcSegmentAngle * static_cast<float>(Segment);
+
+		LocalVertices.emplace_back(
+			cosf(Angle),
+			sinf(Angle),
+			0.0f
+		);
+	}
+
+	// z, x 평면 위 호 버텍스
+	for (uint32 Segment = 0; Segment <= NumSegments; ++Segment)
+	{
+		const float Angle = -static_cast<float>(PI) / 2.0f + InOuterHalfAngleRad + ArcSegmentAngle * static_cast<float>(Segment);
+
+		LocalVertices.emplace_back(
+			cosf(Angle),
+			0.0f,
+			sinf(Angle)
+		);
+	}
+
+	LocalVertices.emplace_back(0.0f, 0.0f, 0.0f); // Apex
+	
+	// 외곽 원 버텍스
+	for (uint32 Segment = 0; Segment < NumSegments; ++Segment)
+	{
+		const float Angle = BaseSegmentAngle * static_cast<float>(Segment);
+		const float CosValue = cosf(Angle);
+		const float SinValue = sinf(Angle);
+
+		LocalVertices.emplace_back(
+			CosOuter,
+			SinOuter * CosValue,
+			SinOuter * SinValue
+		);
+	}
+	
+	// 내곽 원 버텍스 (있을 경우)
+	if (bHasInnerCone)
+	{
+		for (uint32 Segment = 0; Segment < NumSegments; ++Segment)
+		{
+			const float Angle = BaseSegmentAngle * static_cast<float>(Segment);
+			const float CosValue = cosf(Angle);
+			const float SinValue = sinf(Angle);
+
+			LocalVertices.emplace_back(
+				CosInner,
+				SinInner * CosValue,
+				SinInner * SinValue
+			);
+		}
+	}
+	
+	FMatrix WorldMatrix = ScaleMat;
+	WorldMatrix *= RotationMat;
+	WorldMatrix *= TranslationMat;
+
+	TArray<FVector> WorldVertices(LocalVertices.size());
+	for (size_t Index = 0; Index < LocalVertices.size(); ++Index)
+	{
+		WorldVertices[Index] = WorldMatrix.TransformPosition(LocalVertices[Index]);
+	}
+
+	SpotLightLines.UpdateSpotLightVertices(WorldVertices);
+	bRenderSpotLight = true;
+	bChangedVertices = true;
+}
+
 
 void UBatchLines::TraverseOctree(const FOctree* InNode)
 {
@@ -118,7 +219,7 @@ void UBatchLines::UpdateVertexBuffer()
 	{
 		uint32 NumGridVertices = Grid.GetNumVertices();
 		uint32 NumBoxVertices = BoundingBoxLines.GetNumVertices();
-		uint32 NumSpotLightVertices = bRenderSpotLight ? SpotLightOBBLines.GetNumVertices() : 0;
+		uint32 NumSpotLightVertices = bRenderSpotLight ? SpotLightLines.GetNumVertices() : 0;
 		uint32 NumOctreeVertices = 0;
 		for (const auto& Line : OctreeLines)
 		{
@@ -133,8 +234,8 @@ void UBatchLines::UpdateVertexBuffer()
 		uint32 CurrentOffset = NumGridVertices + NumBoxVertices;
 		if (bRenderSpotLight)
 		{
-			SpotLightOBBLines.MergeVerticesAt(Vertices, CurrentOffset);
-			CurrentOffset += SpotLightOBBLines.GetNumVertices();
+			SpotLightLines.MergeVerticesAt(Vertices, CurrentOffset);
+			CurrentOffset += SpotLightLines.GetNumVertices();
 		}
 
 		for (auto& Line : OctreeLines)
@@ -194,9 +295,9 @@ void UBatchLines::SetIndices()
 
 	if (bRenderSpotLight)
 	{
-		const EBoundingVolumeType SpotLightType = SpotLightOBBLines.GetCurrentType();
-		int32* SpotLineIdx = SpotLightOBBLines.GetIndices(SpotLightType);
-		const uint32 NumSpotLightIndices = SpotLightOBBLines.GetNumIndices(SpotLightType);
+		const EBoundingVolumeType SpotLightType = SpotLightLines.GetCurrentType();
+		int32* SpotLineIdx = SpotLightLines.GetIndices(SpotLightType);
+		const uint32 NumSpotLightIndices = SpotLightLines.GetNumIndices(SpotLightType);
 
 		if (SpotLineIdx)
 		{
@@ -206,7 +307,7 @@ void UBatchLines::SetIndices()
 			}
 		}
 
-		BaseVertexOffset += SpotLightOBBLines.GetNumVertices();
+		BaseVertexOffset += SpotLightLines.GetNumVertices();
 	}
 
 	for (auto& OctreeLine : OctreeLines)
